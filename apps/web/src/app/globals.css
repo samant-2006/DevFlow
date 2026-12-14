@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-canvas: 248 250 252;
+    --color-surface: 255 255 255;
+    --color-surface-muted: 241 245 249;
+    --color-surface-elevated: 255 255 255;
+    --color-border: 226 232 240;
+    --color-border-strong: 203 213 225;
+    --color-foreground: 15 23 42;
+    --color-foreground-muted: 71 85 105;
+    --color-foreground-subtle: 100 116 139;
+    --color-sidebar: 13 20 36;
+    --color-sidebar-hover: 24 34 58;
+    color-scheme: light;
+  }
+
+  .dark {
+    --color-canvas: 11 16 27;
+    --color-surface: 17 24 39;
+    --color-surface-muted: 26 35 53;
+    --color-surface-elevated: 23 31 48;
+    --color-border: 38 49 71;
+    --color-border-strong: 54 69 97;
+    --color-foreground: 241 245 249;
+    --color-foreground-muted: 186 199 217;
+    --color-foreground-subtle: 148 163 184;
+    --color-sidebar: 9 14 25;
+    --color-sidebar-hover: 22 31 51;
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    @apply bg-canvas text-foreground antialiased transition-colors duration-150;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
