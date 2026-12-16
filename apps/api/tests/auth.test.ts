@@ -88,4 +88,42 @@ describe('Authentication API (/api/v1/auth)', () => {
     const afterLogoutMe = await agent.get('/api/v1/auth/me');
     expect(afterLogoutMe.status).toBe(401);
   });
+
+  it('enforces CORS credentials, SameSite=Lax cookies, and Origin/Referer CSRF protection', async () => {
+    await registerAndGetAgent({
+      name: 'Carol Prod',
+      email: 'carol@devflow.test',
+    });
+
+    const allowedLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .set('Origin', 'http://localhost:3000')
+      .send({
+        email: 'carol@devflow.test',
+        password: 'TestPass123!',
+      });
+
+    expect(allowedLogin.status).toBe(200);
+    expect(allowedLogin.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+    expect(allowedLogin.headers['access-control-allow-credentials']).toBe('true');
+
+    const cookie = allowedLogin.headers['set-cookie']?.[0] ?? '';
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('SameSite=Lax');
+    expect(cookie).toContain('Path=/');
+
+    const blockedOrigin = await request(app)
+      .post('/api/v1/auth/login')
+      .set('Origin', 'https://evil.example')
+      .send({
+        email: 'carol@devflow.test',
+        password: 'TestPass123!',
+      });
+    expect(blockedOrigin.status).toBe(403);
+
+    const blockedReferer = await request(app)
+      .post('/api/v1/auth/logout')
+      .set('Referer', 'https://evil.example/csrf.html');
+    expect(blockedReferer.status).toBe(403);
+  });
 });

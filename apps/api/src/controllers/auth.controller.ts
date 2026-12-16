@@ -3,12 +3,18 @@ import { env } from '../config/env.js';
 import { UnauthorizedError } from '../lib/errors.js';
 import * as authService from '../services/auth.service.js';
 
-function getCookieOptions() {
+function getBaseCookieOptions() {
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
     secure: env.cookieSecure,
     path: '/',
+  };
+}
+
+function getCookieOptions() {
+  return {
+    ...getBaseCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000,
   };
 }
@@ -34,12 +40,7 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
 }
 
 export async function logout(_req: Request, res: Response): Promise<void> {
-  res.clearCookie(env.COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.cookieSecure,
-    path: '/',
-  });
+  res.clearCookie(env.COOKIE_NAME, getBaseCookieOptions());
   res.status(200).json({ success: true, data: { message: 'Logged out successfully' } });
 }
 
