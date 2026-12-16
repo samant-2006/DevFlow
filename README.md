@@ -1,6 +1,6 @@
 # DevFlow — Collaborative Project Management Platform
 
-A production-style, multi-tenant project management SaaS platform built with **Next.js**, **Express.js**, **PostgreSQL**, and **Prisma ORM**. DevFlow combines isolated team workspaces, server-enforced role-based access control (RBAC), an interactive Kanban workflow, live database-driven analytics, Light/Dark themes, and a transactional **Activity Audit Trail** with structured before/after change diffs.
+**DevFlow** is a full-stack, multi-tenant project management SaaS platform engineered with **Next.js (App Router)**, **Express.js**, **TypeScript**, **PostgreSQL**, and **Prisma ORM**. Designed with production security, clear separation of concerns, and interview explainability in mind, it features isolated team workspaces, server-enforced role-based access control (RBAC), an interactive Kanban workflow, database-driven analytics, Light/Dark themes, and a transactional **Activity Audit Trail**.
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white)
@@ -12,79 +12,86 @@ A production-style, multi-tenant project management SaaS platform built with **N
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 
+- **Live Application**: https://devflow-g1ib.onrender.com
+- **API Health Check**: https://devflow-api-vz3g.onrender.com/api/v1/health
+- **Repository**: https://github.com/samant-2006/DevFlow
+
 <p>
-  <a href="#features">Features</a> •
-  <a href="#screenshots">Screenshots</a> •
+  <a href="#key-features">Features</a> •
   <a href="#architecture">Architecture</a> •
-  <a href="#tech-stack">Tech Stack</a> •
+  <a href="#authentication-rbac-and-data-layer">Auth, RBAC &amp; Data</a> •
+  <a href="#engineering-challenges-and-solutions">Engineering Challenges</a> •
+  <a href="#tech-stack-and-repository-structure">Tech Stack</a> •
   <a href="#local-setup">Local Setup</a> •
-  <a href="#security">Security</a> •
-  <a href="#testing-and-ci">Testing &amp; CI</a> •
-  <a href="#api-documentation">API Documentation</a>
+  <a href="#testing-and-cicd">Testing &amp; CI/CD</a> •
+  <a href="#api-documentation">API Docs</a>
 </p>
+
+> **Note on Cold Starts**: The live demo is hosted on Render free-tier instances, so the first request after inactivity may take 30–60 seconds while containers wake up.
 
 ---
 
-## Features
+## Key Features
 
 ### Implemented Functionality
 
-- **Authentication & Session Security**: Registration, login, logout, and profile updates (`GET`/`PATCH /api/v1/auth/me`) backed by `bcryptjs` password hashing (cost 12) and signed JWTs stored in `HttpOnly`, `SameSite=Lax` cookies.
-- **Multi-Tenant Workspaces & RBAC**: Isolated team workspaces supporting `OWNER`, `ADMIN`, `MEMBER`, and `VIEWER` roles, token-based email invitations (`PENDING`, `ACCEPTED`, `REVOKED`, `EXPIRED`), direct member addition, role updates with privilege-escalation guards, and member removal.
-- **Project & Task Management**: Create, search, filter, update, archive, and delete projects (`PLANNING`, `ACTIVE`, `ON_HOLD`, `COMPLETED`, `ARCHIVED`) and tasks (`TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`; priorities `LOW`, `MEDIUM`, `HIGH`, `URGENT`) with due dates, assignees, and pagination.
-- **Interactive Kanban Board**: Column-based board with drag-and-drop and accessible keyboard/select status transitions persisted to PostgreSQL via `PATCH /api/v1/tasks/:taskId` with optimistic UI updates and error rollback.
-- **Database-Driven Analytics**: Real-time workspace metrics computed from PostgreSQL records (total projects, total/completed/pending/overdue tasks, completion percentage, status & priority distributions, per-project progress, and upcoming deadlines).
-- **Database-Backed Activity Audit Trail**: Server-side transactional `ActivityLog` recording workspace, membership, invitation, project, and task events with human-readable summaries, structured `before`/`after` diffs, preserved history on deleted resources, search/action/resource/actor/date-range filters, and pagination.
-- **Light, Dark & System Themes**: Centralized CSS variable design tokens with an accessible header/settings theme toggle persisted in `localStorage` and pre-hydration FOUC prevention.
-- **Interactive API Docs & DevOps**: Swagger UI (`/api/v1/docs`) and OpenAPI JSON (`/api/v1/openapi.json`), multi-stage Dockerfiles + Docker Compose, and a GitHub Actions CI workflow.
-
-> See [Roadmap & Known Limitations](#roadmap-and-known-limitations) for items intentionally scoped for future iterations.
-
----
-
-## Screenshots
-
-Automated browser screenshot capture on authenticated local pages was withheld by the host environment's privacy policy. Once the app is running locally (`http://localhost:3000`), capture the following portfolio screenshots into `docs/screenshots/` and embed them here:
-
-| Suggested File                         | Route                   | What to Capture                                                                                         |
-| -------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| `docs/screenshots/dashboard-light.png` | `/dashboard`            | KPI cards, completion donut, status/priority charts, project progress (Desktop `1440×900`, Light theme) |
-| `docs/screenshots/dashboard-dark.png`  | `/dashboard`            | Same view after toggling Dark theme in the header                                                       |
-| `docs/screenshots/kanban-board.png`    | `/projects/<projectId>` | Four-column Kanban board with priority badges, due dates, and filter toolbar                            |
-| `docs/screenshots/activity-audit.png`  | `/activity`             | Activity Audit Trail timeline with `before → after` diff pills and filter controls                      |
-| `docs/screenshots/mobile-drawer.png`   | `/dashboard`            | Mobile layout (`390×844`) showing responsive cards and slide-over navigation drawer                     |
-
-After saving the PNG files in `docs/screenshots/`, you can embed them with standard Markdown:
-
-```markdown
-![DevFlow Dashboard](docs/screenshots/dashboard-light.png)
-![DevFlow Kanban Board](docs/screenshots/kanban-board.png)
-![DevFlow Activity Audit Trail](docs/screenshots/activity-audit.png)
-```
+- **Authentication & Session Management**: User registration, login, logout, and profile management (`GET`/`PATCH /api/v1/auth/me`) using `bcryptjs` password hashing (12 salt rounds), signed HS256 JWTs inside `HttpOnly`, `SameSite=Lax` cookies, and a **same-origin Next.js API proxy** for reliable cross-domain production sessions.
+- **Multi-Tenant Workspaces & RBAC**: Isolated workspaces with four server-enforced roles (`OWNER`, `ADMIN`, `MEMBER`, `VIEWER`), token-based email invitations (`PENDING`, `ACCEPTED`, `REVOKED`, `EXPIRED`), direct member addition, role updates with privilege-escalation prevention, and member removal.
+- **Project & Task Lifecycle**: Full CRUD for projects (`PLANNING`, `ACTIVE`, `ON_HOLD`, `COMPLETED`, `ARCHIVED`) and tasks (`TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`; priorities `LOW`, `MEDIUM`, `HIGH`, `URGENT`) with due dates, workspace-validated assignees, search, multi-criteria filtering, and pagination.
+- **Interactive Kanban Board**: Column-based board supporting drag-and-drop and accessible status selectors persisted via `PATCH /api/v1/tasks/:taskId` with optimistic UI updates and rollback on failure.
+- **Database-Driven Analytics**: Live PostgreSQL calculations for total projects, completed vs. pending tasks, completion percentage, overdue tasks, status and priority distributions, per-project progress, and upcoming deadlines.
+- **Database-Backed Activity Audit Trail**: Server-side transactional `ActivityLog` recording workspace, membership, invitation, project, and task events with human-readable summaries, structured `before`/`after` diffs, deletion-safe history, search/action/resource/actor/date-range filters, and pagination.
+- **Light, Dark & System Themes**: Centralized CSS variable design tokens with an accessible header/settings toggle, `localStorage` persistence (`devflow_theme`), `prefers-reduced-motion` support, and pre-hydration anti-flash initialization.
+- **Interactive API Docs & DevOps**: Swagger UI (`/api/v1/docs`) and OpenAPI JSON (`/api/v1/openapi.json`), multi-stage Dockerfiles + Docker Compose, and a GitHub Actions CI pipeline.
 
 ---
 
 ## Architecture
 
-DevFlow is organized as an npm workspaces monorepo with a Next.js App Router frontend communicating over REST (`/api/v1`) with a layered Express API backed by PostgreSQL and Prisma ORM.
+DevFlow separates the Next.js App Router frontend (`apps/web`) from the Express REST API (`apps/api`) inside an npm workspaces monorepo sharing a single PostgreSQL schema and Prisma migrations (`prisma/`).
 
 ```mermaid
 flowchart LR
-  Browser["Browser (React UI)"] -->|"Page Routes & SSR"| Web["Next.js App Router (:3000)"]
-  Browser -->|"REST JSON /api/v1 + HttpOnly Cookie"| Api["Express REST API (:4000)"]
-  Api -->|"Helmet, CORS, Rate Limit, CSRF Origin, Auth & Zod"| Middleware["Validation / Auth / Authorization"]
-  Middleware -->|"Typed DTOs & RBAC Guards"| Services["Domain Services"]
-  Services -->|"Prisma Client ($transaction)"| Prisma["Prisma ORM"]
-  Prisma -->|"SQL + Indexes + FKs"| Db[("PostgreSQL (:5432)")]
+  Browser["Browser (React Client)"] -->|"Page Navigation & Same-Origin /api/v1/* + Cookie"| Web["Next.js App Router (:3000)"]
+  Web -->|"Server Proxy /api/v1/[...path] (forwards Cookie, Origin, Referer)"| Api["Express REST API (:4000)"]
+  Api -->|"Helmet, CORS, Rate Limit, Origin CSRF, JWT Auth, Zod"| Middleware["Validation & Auth Middleware"]
+  Middleware -->|"RBAC Guards (authorization.service)"| Services["Domain Services"]
+  Services -->|"Atomic prisma.$transaction + ActivityLog"| Prisma["Prisma ORM"]
+  Prisma -->|"SQL + Composite Indexes + FKs"| Db[("PostgreSQL (:5432)")]
 ```
 
-### Workspace Isolation & Audit Trail Integrity
+---
 
-- **Workspace Isolation & IDOR Prevention**: Every workspace, project, task, analytics, and activity handler passes through shared server-side helpers in `apps/api/src/services/authorization.service.ts` (`requireWorkspaceMembership`, `requireProjectAccess`, `requireTaskAccess`). Task assignments additionally call `assertUserInWorkspace` to block cross-workspace task assignments (`400 Bad Request`).
-- **Trusted Server-Side Audit Recording**: Mutations in `workspace.service.ts`, `project.service.ts`, and `task.service.ts` execute inside `prisma.$transaction` alongside `recordActivity(tx, ...)`. The actor is derived strictly from the verified JWT session (`req.user.id`), and workspace IDs are derived from validated database records. Failed or unauthorized operations roll back atomically without writing audit rows, and there is no client-facing `POST /activity` endpoint.
-- **Deletion-Safe History**: `ActivityLog` uses `onDelete: SetNull` on `actorId` (retaining `actorName`) and stores `resourceType`, `resourceId`, and `resourceName` without foreign-key cascades to `Project` or `Task`, preserving audit history after projects, tasks, or users are deleted.
+## Authentication, RBAC and Data Layer
 
-### Database Schema (ERD)
+### 1. Authentication Flow & Same-Origin API Proxy
+
+1. **Registration & Login (`POST /api/v1/auth/register`, `POST /api/v1/auth/login`)**: Input is validated with Zod (`apps/api/src/validators/auth.validator.ts`). Passwords are hashed and verified with `bcryptjs` (salt rounds: 12) and never returned in API responses.
+2. **HTTP-Only Cookie Sessions**: On authentication, the API signs an HS256 JWT (`sub`, `email`) using `JWT_SECRET` and attaches it to an `HttpOnly`, `SameSite=Lax`, `Path=/` cookie (`Secure` in production). On every protected request, `requireAuth` (`apps/api/src/middleware/auth.ts`) verifies the JWT and confirms the user still exists in PostgreSQL.
+3. **Same-Origin Next.js Proxy (`apps/web/src/app/api/v1/[...path]/route.ts` & `apps/web/src/lib/proxy.ts`)**:
+   - In production, browser requests target same-origin `/api/v1/*` (`NEXT_PUBLIC_API_URL=/api/v1`).
+   - The Next.js Route Handler proxies requests server-side to `API_INTERNAL_URL` (`https://devflow-api-vz3g.onrender.com`), forwarding `Cookie`, `Origin`, `Referer`, `Content-Type`, and `X-Forwarded-For`, while preserving all upstream `Set-Cookie` headers via `headers.getSetCookie()`.
+   - Because `Set-Cookie` has no `Domain` attribute, the browser stores `devflow_token` as a first-party cookie on `devflow-g1ib.onrender.com`.
+4. **Defense-in-Depth Security**: `verifyCsrfOrigin` (`apps/api/src/middleware/csrf.ts`) validates `Origin` and `Referer` headers on state-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) against `CORS_ORIGIN`; `express-rate-limit` throttles `/auth/login` and `/auth/register`; `helmet` configures security headers.
+
+### 2. Workspace-Based Authorization (RBAC)
+
+All authorization checks run on the server via `apps/api/src/services/authorization.service.ts`—never relying on client UI state:
+
+| Role     | Capabilities & Server-Side Restrictions                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OWNER`  | Full workspace control: delete workspace, manage `ADMIN`/`MEMBER`/`VIEWER` roles, projects, tasks, and analytics                                        |
+| `ADMIN`  | Update workspace settings, invite/remove `MEMBER`/`VIEWER` users, manage all projects/tasks; **blocked** from modifying `OWNER` or promoting to `ADMIN` |
+| `MEMBER` | Create projects, create/update/move Kanban tasks, delete tasks they created; **blocked** from deleting projects or managing workspace members           |
+| `VIEWER` | Read-only access to workspace overview, projects, tasks, analytics, and activity audit logs; **blocked** (`403 Forbidden`) from all write operations    |
+
+- **IDOR Prevention**: `requireWorkspaceMembership`, `requireProjectAccess`, and `requireTaskAccess` traverse `Task → Project → Workspace` and verify caller membership before returning or mutating data.
+- **Cross-Workspace Assignment Guard**: `assertUserInWorkspace` rejects (`400 Bad Request`) any task assignment where the target `assigneeId` is not a member of the project's workspace.
+
+### 3. PostgreSQL & Prisma Integration
+
+- **Normalized Relational Schema** (`prisma/schema.prisma`): Models `User`, `Workspace`, `WorkspaceMember` (`@@unique([workspaceId, userId])`), `Invitation`, `Project`, `ProjectMember` (`@@unique([projectId, userId])`), `Task`, and `ActivityLog` with PostgreSQL enums and composite indexes on `[workspaceId, status]`, `[projectId, status]`, `[projectId, priority]`, and `[workspaceId, createdAt DESC, id DESC]`.
+- **Transactional Audit Trail**: Domain services execute mutations and `recordActivity(tx, ...)` inside `prisma.$transaction(async (tx) => { ... })`, guaranteeing failed or unauthorized operations never leave orphan audit records.
 
 ```mermaid
 erDiagram
@@ -162,11 +169,26 @@ erDiagram
   }
 ```
 
-> For an in-depth walkthrough of architectural decisions and trade-offs, see [docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md).
+---
+
+## Engineering Challenges and Solutions
+
+1. **Cross-Site `SameSite=Lax` Cookie Blocking Across Separate Render Domains**
+   - _Challenge_: Deploying the Next.js frontend (`devflow-g1ib.onrender.com`) and Express API (`devflow-api-vz3g.onrender.com`) on separate `*.onrender.com` subdomains caused browsers to treat API requests as cross-site (because `onrender.com` is on the Public Suffix List) and drop `SameSite=Lax` auth cookies.
+   - _Solution_: Implemented a runtime Next.js App Router proxy (`apps/web/src/app/api/v1/[...path]/route.ts` and `apps/web/src/lib/proxy.ts`) that keeps browser requests strictly same-origin (`/api/v1/*`), forwards `Cookie`, `Origin`, and `Referer` headers, preserves multiple `Set-Cookie` headers via `getSetCookie()`, and strips upstream `content-encoding` / hop-by-hop headers—preserving `HttpOnly` + `SameSite=Lax` + CSRF protection without weakening cookie security to `SameSite=None`.
+2. **Keeping Audit History Intact After Resource Deletions Without Stale Logs**
+   - _Challenge_: Standard foreign keys from `ActivityLog` to `Project` or `Task` either block deletions or cascade-delete the audit trail when a project/task is deleted, while non-transactional logging risks recording events for failed mutations.
+   - _Solution_: Wrapped every domain write and `recordActivity(tx, ...)` inside `prisma.$transaction`, derived `actorId`/`actorName` exclusively from the authenticated database user, stored `resourceType`/`resourceId`/`resourceName` snapshots without cascading FKs to `Project`/`Task` (and `onDelete: SetNull` on `actorId`), and omitted any client `POST /activity` endpoint.
+3. **Eliminating Tailwind Dark-Mode Purge Mismatches & Initial Render Flash**
+   - _Challenge_: Dynamic badge class maps stored outside component folders (`apps/web/src/lib/format.ts`) can be purged if not included in Tailwind's `content` globs, and reading `localStorage` only inside `useEffect` causes a light-to-dark flash on page load.
+   - _Solution_: Added `./src/lib/**/*.{js,ts,jsx,tsx,mdx}` and `brand.950` to `apps/web/tailwind.config.ts`, centralized light/dark semantic CSS variables in `apps/web/src/app/globals.css`, and injected a pre-hydration theme script in `apps/web/src/app/layout.tsx` (`suppressHydrationWarning`) synced with `ThemeProvider`.
+4. **Monorepo Port & CORS Alignment on PaaS Hosting**
+   - _Challenge_: Render injects `PORT` dynamically (typically `10000`) and users often include trailing slashes in `CORS_ORIGIN` dashboard entries, causing port-binding timeouts or `403` origin mismatches.
+   - _Solution_: Updated `apps/api/src/config/env.ts` to normalize trailing slashes on `CORS_ORIGIN` entries and resolve `API_PORT` with fallback to `PORT ?? 4000`, keeping local Docker (`API_PORT=4000`) and Render (`PORT`) compatible out of the box.
 
 ---
 
-## Tech Stack
+## Tech Stack and Repository Structure
 
 | Layer                 | Technologies & Verified Versions                                                                                                                                                                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -175,8 +197,6 @@ erDiagram
 | **Database**          | PostgreSQL (`16-alpine` in Docker), Prisma ORM (`^6.6.0` / `@prisma/client@^6.6.0`)                                                                                                                                                                                       |
 | **Testing & Quality** | Vitest (`^3.1.1`), Supertest (`^7.1.0`), React Testing Library (`^16.3.0`), `@testing-library/jest-dom` (`^6.6.3`), ESLint (`^9.24.0`), Prettier (`^3.5.3`)                                                                                                               |
 | **DevOps**            | Docker, Docker Compose, GitHub Actions CI                                                                                                                                                                                                                                 |
-
-### Repository Structure
 
 ```text
 devflow/
@@ -189,31 +209,43 @@ devflow/
 │   │   │   ├── middleware/         # Auth, CSRF origin check, rate limit, Zod validate, errors
 │   │   │   ├── routes/             # Versioned /api/v1 route modules
 │   │   │   ├── services/           # Business logic, RBAC, analytics, transactional ActivityLog
-│   │   │   ├── types/              # Express Request.user module augmentation
+│   │   │   ├── types/              # Express Request.user augmentation
 │   │   │   └── validators/         # Zod schemas for params, query, and body
-│   │   └── tests/                  # Vitest + Supertest API integration tests
+│   │   └── tests/                  # Vitest + Supertest integration tests
 │   └── web/                        # Next.js App Router frontend
 │       └── src/
-│           ├── app/                # /, /login, /register, /dashboard, /projects, /activity, /tasks/[taskId], /members, /settings
+│           ├── app/                # /, /login, /register, /dashboard, /projects, /activity, /tasks/[taskId], /members, /settings, /api/v1/[...path]
 │           ├── components/         # AppShell, ThemeToggle, and reusable design-system primitives
 │           ├── features/           # AnalyticsCharts, KanbanBoard, CreateProjectModal, TaskModal
 │           ├── hooks/              # AuthContext, ThemeProvider, ToastProvider
-│           ├── lib/                # Typed fetch API client & formatting helpers
-│           └── types/              # Shared frontend TypeScript domain interfaces
+│           ├── lib/                # Typed fetch API client, same-origin proxy helper, formatters
+│           └── types/              # Frontend TypeScript interfaces
 ├── docs/
-│   └── INTERVIEW_GUIDE.md          # Architectural Q&A and design trade-offs
+│   └── INTERVIEW_GUIDE.md          # Architectural deep-dive for interview walkthroughs
 ├── prisma/
-│   ├── migrations/                 # Versioned PostgreSQL migrations
-│   ├── schema.prisma               # Normalized relational schema + ActivityLog
+│   ├── migrations/                 # Versioned SQL migrations (init, add_activity_log)
+│   ├── schema.prisma               # PostgreSQL schema
 │   └── seed.ts                     # Idempotent development seed script
 ├── docker/
 │   ├── api.Dockerfile              # Multi-stage API container (runs prisma migrate deploy)
 │   └── web.Dockerfile              # Multi-stage Next.js standalone container
-├── .github/workflows/ci.yml        # CI workflow (lint, format, typecheck, test, build)
+├── .github/workflows/ci.yml        # Automated CI pipeline
 ├── docker-compose.yml
 ├── .env.example
 └── package.json
 ```
+
+---
+
+## Screenshots
+
+No screenshot image files are currently committed in the repository (`docs/screenshots/` does not exist yet). Once captured from the running app, add PNGs under `docs/screenshots/` and embed them here:
+
+- `docs/screenshots/dashboard-light.png` — `/dashboard` KPI cards, completion donut, status/priority charts, and project progress
+- `docs/screenshots/dashboard-dark.png` — `/dashboard` in Dark mode
+- `docs/screenshots/kanban-board.png` — `/projects/[projectId]` four-column Kanban board and filters
+- `docs/screenshots/activity-audit.png` — `/activity` timeline with `before → after` diff pills and filter bar
+- `docs/screenshots/mobile-drawer.png` — Mobile responsive layout (`390×844`) with navigation drawer
 
 ---
 
@@ -222,208 +254,133 @@ devflow/
 ### Prerequisites
 
 - **Node.js** `>= 20.0.0` and **npm** `>= 10`
-- **PostgreSQL** `>= 15` running locally (or **Docker Desktop** with Docker Compose)
+- **PostgreSQL** `>= 15` (or **Docker Desktop** with Docker Compose)
 
 ### Option A: Local Development (Node.js + PostgreSQL)
 
-#### 1. Install Dependencies
+1. **Install dependencies**
 
-```powershell
-npm install
-```
+   ```powershell
+   npm install
+   ```
 
-#### 2. Configure Environment Variables
+2. **Configure environment variables**
 
-**Windows PowerShell:**
+   Windows PowerShell:
 
-```powershell
-Copy-Item .env.example .env
-```
+   ```powershell
+   Copy-Item .env.example .env
+   ```
 
-**macOS / Linux:**
+   macOS / Linux:
 
-```bash
-cp .env.example .env
-```
+   ```bash
+   cp .env.example .env
+   ```
 
-Edit `.env` with your PostgreSQL connection string and a strong `JWT_SECRET` (at least 32 characters):
+   Update `.env` with your local PostgreSQL URL and a strong `JWT_SECRET` (at least 32 characters). Never commit `.env`:
 
-| Variable              | Required | Description                                                                  | Default / Example                                                        |
-| --------------------- | -------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `DATABASE_URL`        | Yes      | PostgreSQL connection URL                                                    | `postgresql://devflow:devflow@localhost:5432/devflow?schema=public`      |
-| `TEST_DATABASE_URL`   | Optional | Isolated database URL used by `apps/api/tests` when set                      | `postgresql://devflow:devflow@localhost:5432/devflow_test?schema=public` |
-| `NODE_ENV`            | Yes      | Runtime environment (`development`, `test`, `production`)                    | `development`                                                            |
-| `API_PORT`            | Yes      | Port for the Express API server                                              | `4000`                                                                   |
-| `JWT_SECRET`          | Yes      | Signing secret for session JWTs (minimum 32 characters)                      | `replace-with-a-strong-random-secret-at-least-32-characters-long`        |
-| `JWT_EXPIRES_IN`      | Yes      | JWT token lifetime                                                           | `7d`                                                                     |
-| `COOKIE_NAME`         | Yes      | Session cookie name                                                          | `devflow_token`                                                          |
-| `COOKIE_SECURE`       | Optional | Overrides cookie `Secure` flag (`false` for local HTTP, `true` behind HTTPS) | `false` (defaults to `NODE_ENV === "production"`)                        |
-| `CORS_ORIGIN`         | Yes      | Comma-separated allowed frontend origins                                     | `http://localhost:3000`                                                  |
-| `NEXT_PUBLIC_API_URL` | Yes      | Backend `/api/v1` base URL for the Next.js frontend                          | `http://localhost:4000/api/v1`                                           |
+   | Variable              | Required      | Description                                                                        | Safe Placeholder / Example                                               |
+   | --------------------- | ------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+   | `DATABASE_URL`        | Yes           | PostgreSQL connection string                                                       | `postgresql://devflow:devflow@localhost:5432/devflow?schema=public`      |
+   | `TEST_DATABASE_URL`   | Optional      | Isolated database URL used by `apps/api/tests` when set                            | `postgresql://devflow:devflow@localhost:5432/devflow_test?schema=public` |
+   | `NODE_ENV`            | Yes           | Runtime mode (`development`, `test`, `production`)                                 | `development`                                                            |
+   | `API_PORT`            | Yes           | Express server port (falls back to `PORT` or `4000`)                               | `4000`                                                                   |
+   | `JWT_SECRET`          | Yes           | Secret for signing session JWTs (min 32 chars)                                     | `replace-with-a-strong-random-secret-at-least-32-characters-long`        |
+   | `JWT_EXPIRES_IN`      | Yes           | Session JWT lifetime                                                               | `7d`                                                                     |
+   | `COOKIE_NAME`         | Yes           | Auth cookie name                                                                   | `devflow_token`                                                          |
+   | `COOKIE_SECURE`       | Optional      | Set `false` for local HTTP, `true` behind HTTPS                                    | `false`                                                                  |
+   | `CORS_ORIGIN`         | Yes           | Comma-separated allowed frontend origins                                           | `http://localhost:3000`                                                  |
+   | `NEXT_PUBLIC_API_URL` | Yes           | Frontend base URL (`http://localhost:4000/api/v1` locally, or `/api/v1` via proxy) | `http://localhost:4000/api/v1`                                           |
+   | `API_INTERNAL_URL`    | When proxying | Server-side upstream origin for `/api/v1/[...path]`                                | `http://localhost:4000`                                                  |
 
-#### 3. Generate Prisma Client, Run Migrations & Seed (Optional)
+3. **Generate Prisma Client, apply migrations, and optionally seed demo data**
 
-```powershell
-npm run prisma:generate
-npm run prisma:migrate
-npm run prisma:seed
-```
+   ```powershell
+   npm run prisma:generate
+   npm run prisma:migrate
+   npm run prisma:seed
+   ```
 
-> Use `npm run prisma:migrate:deploy` instead of `prisma:migrate` in CI/production environments where you want to apply existing migrations without prompting.
+   > **Seeded Local Demo Accounts (Development Only)**: Running `npm run prisma:seed` creates four demo accounts (`alex.owner@devflow.demo` as `OWNER`, `maya.admin@devflow.demo` as `ADMIN`, `liam.member@devflow.demo` as `MEMBER`, and `sophia.viewer@devflow.demo` as `VIEWER`) with password `DemoPass123!`. Do **not** run the seed script or expose demo credentials in production.
 
-#### 4. Start Development Servers
+4. **Start the development servers**
 
-```powershell
-npm run dev
-```
+   ```powershell
+   npm run dev
+   ```
 
-Or run each workspace individually:
+   - Frontend: `http://localhost:3000`
+   - API Health: `http://localhost:4000/api/v1/health`
+   - Swagger UI: `http://localhost:4000/api/v1/docs`
 
-```powershell
-npm run dev:api
-npm run dev:web
-```
-
-- **Frontend**: `http://localhost:3000`
-- **API Health**: `http://localhost:4000/api/v1/health`
-- **Swagger UI**: `http://localhost:4000/api/v1/docs`
-
-### Option B: Complete Stack with Docker Compose
+### Option B: Docker Compose
 
 ```powershell
 docker compose up --build
 ```
 
-This starts three containers on the `devflow-net` bridge network:
-
-1. `devflow-postgres` (`postgres:16-alpine`) with persistent volume `devflow_pgdata` and `pg_isready` health check.
-2. `devflow-api` running `npx prisma migrate deploy` and starting the Express API on port `4000` with `/api/v1/health` health check.
-3. `devflow-web` serving the Next.js standalone build on port `3000`.
-
-To stop containers while preserving `devflow_pgdata`:
-
-```powershell
-docker compose down
-```
+Starts `devflow-postgres` (`postgres:16-alpine` with persistent volume `devflow_pgdata` and `pg_isready` health check), `devflow-api` (runs `npx prisma migrate deploy` on startup and exposes port `4000`), and `devflow-web` (Next.js standalone build on port `3000`). Stop containers while preserving database data with `docker compose down`.
 
 ---
 
-## Security
+## Testing and CI/CD
 
-- **Password & Session Handling**: Passwords are hashed with `bcryptjs` (salt rounds: 12) and never returned in API responses. Authenticated sessions use signed JWTs inside `HttpOnly`, `SameSite=Lax` cookies; `requireAuth` re-verifies that the user exists in PostgreSQL on each protected request.
-- **CSRF, CORS, Headers & Rate Limiting**: `verifyCsrfOrigin` checks `Origin`/`Referer` headers on `POST`, `PUT`, `PATCH`, and `DELETE` requests against `CORS_ORIGIN`. `helmet` sets defensive headers, and `express-rate-limit` throttles `/api/v1/auth/login` and `/api/v1/auth/register`.
-- **Server-Side RBAC & Validation**: Every protected endpoint validates `params`, `query`, and `body` with Zod and enforces workspace membership and role permissions (`OWNER`, `ADMIN`, `MEMBER`, `VIEWER`) on the server—preventing privilege escalation (e.g. `ADMIN` promoting to `ADMIN`/`OWNER`), IDOR, and cross-workspace task assignment.
-- **Audit Log Integrity**: Audit records are written exclusively by server-side domain services inside database transactions with sanitized `before`/`after` payloads (no passwords, invitation tokens, or sensitive credentials).
-- **Secret Hygiene**: Never commit `.env` files or real credentials. `.gitignore` and `.dockerignore` explicitly exclude `.env` and local database artifacts.
-
-### Seeded Local Demo Accounts (Development Only)
-
-If you run `npm run prisma:seed`, four demo accounts are created with password **`DemoPass123!`**:
-
-| Email                        | Name           | Seeded Workspace & Role                                 |
-| ---------------------------- | -------------- | ------------------------------------------------------- |
-| `alex.owner@devflow.demo`    | Alex Mercer    | `Core Engineering` (`OWNER`)                            |
-| `maya.admin@devflow.demo`    | Maya Lin       | `Core Engineering` (`ADMIN`), `Growth Studio` (`OWNER`) |
-| `liam.member@devflow.demo`   | Liam Patel     | `Core Engineering` (`MEMBER`)                           |
-| `sophia.viewer@devflow.demo` | Sophia Alvarez | `Core Engineering` (`VIEWER`)                           |
-
-> **Production Warning**: Do **not** run `prisma/seed.ts` or expose these demo accounts or development `JWT_SECRET` values in production deployments.
-
----
-
-## Testing and CI
-
-### Available Verification Commands
+### Verification Commands
 
 ```powershell
-# Run both API integration tests and Web component tests
+# Run API integration tests (Supertest + PostgreSQL) and Web component tests
 npm test
 
-# Run individual workspace suites
+# Individual workspace suites
 npm run test:api
 npm run test:web
 
-# Code quality & production builds
+# Code quality and production builds
 npm run format:check
 npm run lint
 npm run typecheck
 npm run build
 ```
 
-> **Note on API tests**: `apps/api/tests/setup.ts` uses `TEST_DATABASE_URL` when set (falling back to `DATABASE_URL`) and truncates test tables between cases. Ensure migrations are applied to your test database before running `npm run test:api` (for example in PowerShell: `$env:DATABASE_URL="postgresql://devflow:devflow@localhost:5432/devflow_test?schema=public"; npm run prisma:migrate:deploy`).
+> **Note for API integration tests**: `apps/api/tests/setup.ts` reads `TEST_DATABASE_URL` when set (falling back to `DATABASE_URL`) and truncates test tables between test cases. Deploy migrations to your test database before running `npm run test:api`.
 
 ### GitHub Actions CI
 
-The workflow in [.github/workflows/ci.yml](.github/workflows/ci.yml) triggers on pushes and pull requests to `main` and `master`:
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes and pull requests to `main` and `master`:
 
-1. Provisions a `postgres:16-alpine` service container with `pg_isready` health checks.
-2. Installs dependencies reproducibly via `npm ci`.
+1. Starts a `postgres:16-alpine` service container with `pg_isready` health checks.
+2. Installs dependencies with `npm ci` on Node.js 20.
 3. Generates Prisma Client (`npm run prisma:generate`).
 4. Runs `npm run lint`, `npm run format:check`, and `npm run typecheck`.
-5. Deploys migrations (`npm run prisma:migrate:deploy`) to the CI test database and executes `npm test` (API Supertest suite + Web Vitest/RTL suite).
+5. Applies migrations (`npm run prisma:migrate:deploy`) to the CI test database and runs `npm test`.
 6. Builds both `@devflow/api` and `@devflow/web` (`npm run build`).
 
 ---
 
 ## API Documentation
 
-> **Note**: Local URLs below require the DevFlow backend to be running locally on port `4000`.
+> **Note**: Local Swagger URLs require the backend to be running locally on port `4000`.
 
-- **Swagger UI**: `http://localhost:4000/api/v1/docs`
-- **OpenAPI JSON**: `http://localhost:4000/api/v1/openapi.json`
-- **Health Check**: `GET http://localhost:4000/api/v1/health`
+- **Local Swagger UI**: `http://localhost:4000/api/v1/docs`
+- **Local OpenAPI JSON**: `http://localhost:4000/api/v1/openapi.json`
+- **Production Health Check**: `https://devflow-api-vz3g.onrender.com/api/v1/health`
 
-### Endpoint Summary
-
-| Group           | Method                   | Endpoint                                               | Access / Role                 | Purpose                                                                                                          |
-| --------------- | ------------------------ | ------------------------------------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Auth**        | `POST`                   | `/api/v1/auth/register`                                | Public                        | Register user & set session cookie                                                                               |
-| **Auth**        | `POST`                   | `/api/v1/auth/login`                                   | Public                        | Authenticate user & set session cookie                                                                           |
-| **Auth**        | `POST`                   | `/api/v1/auth/logout`                                  | Public                        | Clear session cookie                                                                                             |
-| **Auth**        | `GET`, `PATCH`           | `/api/v1/auth/me`                                      | Authenticated                 | Read or update current user profile                                                                              |
-| **Workspaces**  | `GET`, `POST`            | `/api/v1/workspaces`                                   | Authenticated                 | List user workspaces or create workspace (`OWNER`)                                                               |
-| **Workspaces**  | `GET`, `PATCH`, `DELETE` | `/api/v1/workspaces/:workspaceId`                      | Member / `ADMIN+` / `OWNER`   | Read, update, or delete workspace                                                                                |
-| **Members**     | `GET`, `POST`            | `/api/v1/workspaces/:workspaceId/members`              | Member / `ADMIN+`             | List members & pending invites, or direct-add member                                                             |
-| **Members**     | `PATCH`, `DELETE`        | `/api/v1/workspaces/:workspaceId/members/:memberId`    | `ADMIN+` / Self               | Update member role or remove/leave workspace                                                                     |
-| **Invitations** | `POST`, `DELETE`         | `/api/v1/workspaces/:workspaceId/invitations`          | `ADMIN+`                      | Create or revoke (`/:invitationId`) workspace invite                                                             |
-| **Invitations** | `GET`, `POST`            | `/api/v1/invitations/pending`, `/:token/accept`        | Authenticated                 | List pending invites or accept matching token                                                                    |
-| **Projects**    | `GET`, `POST`            | `/api/v1/workspaces/:workspaceId/projects`             | Member / `MEMBER+`            | List/filter projects or create project                                                                           |
-| **Projects**    | `GET`, `PATCH`, `DELETE` | `/api/v1/projects/:projectId`                          | Member / Lead+ / `ADMIN+`     | Read, update/archive, or delete project                                                                          |
-| **Tasks**       | `GET`, `POST`            | `/api/v1/projects/:projectId/tasks`                    | Member / `MEMBER+`            | Filter/search/paginate tasks or create task                                                                      |
-| **Tasks**       | `GET`, `PATCH`, `DELETE` | `/api/v1/tasks/:taskId`                                | Member / `MEMBER+` / Creator+ | Read, update/move Kanban status, or delete task                                                                  |
-| **Analytics**   | `GET`                    | `/api/v1/workspaces/:workspaceId/analytics`            | Any Member                    | Live DB-computed workspace metrics & breakdowns                                                                  |
-| **Activity**    | `GET`                    | `/api/v1/workspaces/:workspaceId/activity`             | Any Member                    | Filterable, paginated audit trail (`action`, `resourceType`, `actorId`, `search`, `from`, `to`, `page`, `limit`) |
-| **Activity**    | `GET`                    | `/api/v1/workspaces/:workspaceId/activity/:activityId` | Any Member                    | Fetch single audit event scoped to workspace                                                                     |
-
-#### Example Activity Audit Trail Request (PowerShell)
-
-```powershell
-# Authenticate and reuse session cookie across requests
-$session = $null
-Invoke-RestMethod -Uri "http://localhost:4000/api/v1/auth/login" `
-  -Method Post -ContentType "application/json" `
-  -Body '{"email":"alex.owner@devflow.demo","password":"DemoPass123!"}' `
-  -SessionVariable session
-
-# Query task status transitions in a workspace
-Invoke-RestMethod -Uri "http://localhost:4000/api/v1/workspaces/<workspaceId>/activity?resourceType=TASK&action=TASK_STATUS_CHANGED&page=1&limit=20" `
-  -Method Get -WebSession $session
-```
-
----
-
-## Troubleshooting
-
-- **`Environment validation failed` on API startup**: Confirm `.env` exists at the repository root and `JWT_SECRET` is at least 32 characters long.
-- **CORS or `403 Origin not permitted`**: Ensure `CORS_ORIGIN` matches the exact frontend origin (e.g. `http://localhost:3000`).
-- **Database connection refused**: Confirm PostgreSQL is running on the host/port in `DATABASE_URL` and the target database exists.
-- **Cookies not persisting locally**: Access both `http://localhost:3000` and `http://localhost:4000` via `localhost` consistently rather than mixing `127.0.0.1` and `localhost`.
+| Group                 | Endpoints                                                                                                                                                                                                                                                                       | Auth / Role Rules                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Auth**              | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PATCH /auth/me`                                                                                                                                                                                | Public for register/login/logout; `requireAuth` for `/me`                                                         |
+| **Workspaces**        | `GET /workspaces`, `POST /workspaces`, `GET /workspaces/:workspaceId`, `PATCH /workspaces/:workspaceId`, `DELETE /workspaces/:workspaceId`                                                                                                                                      | Authenticated; `ADMIN+` to update, `OWNER` to delete                                                              |
+| **Members & Invites** | `GET/POST /workspaces/:workspaceId/members`, `PATCH/DELETE /workspaces/:workspaceId/members/:memberId`, `POST /workspaces/:workspaceId/invitations`, `DELETE /workspaces/:workspaceId/invitations/:invitationId`, `GET /invitations/pending`, `POST /invitations/:token/accept` | Member to list; `ADMIN+` to add/invite/update roles; email-verified user to accept                                |
+| **Projects**          | `GET/POST /workspaces/:workspaceId/projects`, `GET/PATCH/DELETE /projects/:projectId`, `POST /projects/:projectId/members`, `DELETE /projects/:projectId/members/:memberId`                                                                                                     | Member to read; `MEMBER+` to create; `ADMIN+`/Lead to update; `ADMIN+` to delete                                  |
+| **Tasks**             | `GET/POST /projects/:projectId/tasks`, `GET/PATCH/DELETE /tasks/:taskId`                                                                                                                                                                                                        | Member to read; `MEMBER+` to create/update/move Kanban status; `ADMIN+`/creator to delete                         |
+| **Analytics**         | `GET /workspaces/:workspaceId/analytics`                                                                                                                                                                                                                                        | Any workspace member                                                                                              |
+| **Activity Audit**    | `GET /workspaces/:workspaceId/activity`, `GET /workspaces/:workspaceId/activity/:activityId`                                                                                                                                                                                    | Any workspace member (filterable by `action`, `resourceType`, `actorId`, `search`, `from`, `to`, `page`, `limit`) |
 
 ---
 
 ## Roadmap and Known Limitations
 
-- **Intra-column Kanban reordering**: Moving tasks across columns persists `status` and appends `position`; drag-reordering _within_ the same column does not yet persist custom index swaps.
-- **Email delivery for invitations**: Workspace invitations create secure tokens in PostgreSQL and surface in the in-app banner; outbound SMTP email delivery (e.g. Resend or Postmark) is not configured.
-- **Real-time multi-user sync**: Mutations refresh cleanly for the active user; WebSocket/SSE broadcasting for live multi-user Kanban updates is not implemented.
-- **Task comments & audit exports**: Threaded task comments and CSV/JSON export of `ActivityLog` records are planned future enhancements.
+- **Intra-column Kanban reordering**: Moving tasks across columns updates `status` and appends `position`; drag-reordering _within_ a single column does not persist custom index swaps yet.
+- **Email delivery for invitations**: Workspace invitations create secure tokens in PostgreSQL and surface in the in-app banner; outbound SMTP email delivery is not configured.
+- **Real-time multi-user sync**: Mutations refresh cleanly for the active user; WebSocket/SSE live broadcasting across connected browsers is not implemented.
+- **Task comments & audit exports**: Threaded task comments and CSV/JSON export for `ActivityLog` records are planned extensions.
