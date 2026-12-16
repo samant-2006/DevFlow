@@ -18,6 +18,7 @@
 
 <p>
   <a href="#key-features">Features</a> •
+  <a href="#screenshots">Screenshots</a> •
   <a href="#architecture">Architecture</a> •
   <a href="#authentication-rbac-and-data-layer">Auth, RBAC &amp; Data</a> •
   <a href="#engineering-challenges-and-solutions">Engineering Challenges</a> •
@@ -221,6 +222,7 @@ devflow/
 │           ├── lib/                # Typed fetch API client, same-origin proxy helper, formatters
 │           └── types/              # Frontend TypeScript interfaces
 ├── docs/
+│   ├── screenshots/                # Application UI screenshots embedded in README
 │   └── INTERVIEW_GUIDE.md          # Architectural deep-dive for interview walkthroughs
 ├── prisma/
 │   ├── migrations/                 # Versioned SQL migrations (init, add_activity_log)
@@ -239,13 +241,45 @@ devflow/
 
 ## Screenshots
 
-No screenshot image files are currently committed in the repository (`docs/screenshots/` does not exist yet). Once captured from the running app, add PNGs under `docs/screenshots/` and embed them here:
+### Product Overview
 
-- `docs/screenshots/dashboard-light.png` — `/dashboard` KPI cards, completion donut, status/priority charts, and project progress
-- `docs/screenshots/dashboard-dark.png` — `/dashboard` in Dark mode
-- `docs/screenshots/kanban-board.png` — `/projects/[projectId]` four-column Kanban board and filters
-- `docs/screenshots/activity-audit.png` — `/activity` timeline with `before → after` diff pills and filter bar
-- `docs/screenshots/mobile-drawer.png` — Mobile responsive layout (`390×844`) with navigation drawer
+**Landing Page & Architecture Entry Point** — Introduces DevFlow's multi-tenant RBAC model, Kanban execution, live SQL analytics, and quick access to the live workspace or seeded demo account.
+
+![DevFlow Landing Page](docs/screenshots/landing-page.jpg)
+
+### Dashboard and Analytics
+
+**Workspace Analytics Overview (Dark Mode)** — Live database-driven KPI summary (`Total Projects`, `Total Tasks`, `Completed Tasks`, `Overdue Tasks`), completion progress ring, status/priority breakdowns, per-project progress, and upcoming deadlines.
+
+![DevFlow Workspace Dashboard Overview](docs/screenshots/dashboard-dark.png)
+
+**Guided Workspace Onboarding State** — Empty-state dashboard guiding newly registered users to create or select a workspace before loading analytics.
+
+![DevFlow Dashboard Empty State](docs/screenshots/dashboard-empty.png)
+
+### Project Management and Kanban
+
+**Interactive Kanban Board** — Four-column task workflow (`To Do`, `In Progress`, `In Review`, `Done`) with drag-and-drop transitions, completion tracker, target date, and multi-criteria search/filters (status, priority, assignee, overdue).
+
+![DevFlow Kanban Board](docs/screenshots/kanban-board.png)
+
+**Projects Directory & Filtering** — Searchable workspace project directory with status filter, archived toggle, and quick project creation.
+
+![DevFlow Projects Page](docs/screenshots/projects-list.png)
+
+### Security and Team Administration
+
+**Transactional Activity Audit Trail** — Server-recorded workspace history displaying actor attribution, action badges, affected resource, timestamp, search/action/resource/actor/date-range filters, pagination, and structured change badges.
+
+![DevFlow Activity Audit Trail](docs/screenshots/activity-audit.png)
+
+**Team & RBAC Role Management** — Workspace membership management with token-based invitations or direct add, member roster, and server-enforced `OWNER`, `ADMIN`, `MEMBER`, and `VIEWER` permission definitions.
+
+![DevFlow Team and Roles](docs/screenshots/team-roles.png)
+
+**Account, Theme & Workspace Settings** — User profile settings, `Light` / `Dark` / `System` theme switcher persisted across sessions, workspace metadata editor, and `OWNER`-gated workspace deletion controls.
+
+![DevFlow Settings](docs/screenshots/settings.png)
 
 ---
 
